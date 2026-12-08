@@ -8,6 +8,7 @@ const loginPassword = document.getElementById('login-password');
 const calendar = document.getElementById('calendar');
 const calendarLoggedOut = document.getElementById('calendar-logged-out');
 const alertEl = document.getElementById('alert');
+const walkDateInput = document.getElementById('walk-date');
 let lastFocusedElement = null;
 let currentUserType = '';
 let isLoggedIn = false;
@@ -162,6 +163,34 @@ function updateNavButtons() {
     }
 }
 
+function updateSpacesDropdown() {
+    const inputEl = document.getElementById('spaces-left');
+    const actionEl = document.getElementById('action-type');
+    if (!walkDateInput || !inputEl) return;
+
+    const selectedDate = walkDateInput.value;
+    const remainingSpaces =
+        window.currentSpaceMap && selectedDate in window.currentSpaceMap
+            ? window.currentSpaceMap[selectedDate]
+            : 6;
+
+    const action = actionEl ? actionEl.value : 'book';
+    if (action === 'day-off') {
+        inputEl.value = '0';
+        inputEl.disabled = true;
+        return;
+    }
+    inputEl.disabled = false;
+    const maxSpaces = action === 'cancel' ? 6 - remainingSpaces : remainingSpaces;
+
+    inputEl.min = '0';
+    inputEl.max = String(maxSpaces);
+
+    if (Number(inputEl.value) > maxSpaces) {
+        inputEl.value = String(maxSpaces);
+    }
+}
+
 async function loadCalendar() {
     const response = await fetch('/days');
     const days = await response.json();
@@ -175,6 +204,8 @@ async function loadCalendar() {
         const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         spaceMap[key] = row.spaces_left;
     }
+
+    window.currentSpaceMap = spaceMap;
 
     if (monthLabel) {
         monthLabel.textContent = new Date(viewYear, viewMonth, 1).toLocaleDateString('en-GB', {
@@ -192,6 +223,12 @@ async function loadCalendar() {
     }
 
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    if (walkDateInput) {
+        const existingDay = walkDateInput.value ? Number(walkDateInput.value.split('-')[2]) : 1;
+        const clampedDay = Math.min(existingDay, daysInMonth);
+        walkDateInput.value = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+    }
+    updateSpacesDropdown();
     const firstDayIndex = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7;
 
     for (let i = 0; i < firstDayIndex; i++) {
@@ -206,26 +243,60 @@ async function loadCalendar() {
         const isoDate = `${viewYear}-${mm}-${dd}`;
 
         const cell = document.createElement('div');
+        cell.dataset.date = isoDate;
         cell.className = 'day-cell';
-
-        if (isoDate in spaceMap) {
-            const spaces = spaceMap[isoDate];
-            let status;
-            if (spaces === 0) {
-                status = 'Full';
-                cell.classList.add('full-day');
-            } else if (spaces === 1) {
-                status = `1 <span class="space-label">spot left</span>`;
-            } else {
-                status = `${spaces} <span class="space-label">spots left</span>`;
-            }
-            cell.innerHTML = `<p>${dayNum}</p><h3>${status}</h3>`;
-        } else {
+        const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        if (isoDate < todayIso) {
+            cell.classList.add('past-day');
+        }
+        const isPast = isoDate < todayIso;
+        if (isPast) {
+            cell.classList.remove('full-day');
             cell.innerHTML = `<p>${dayNum}</p>`;
+        } else if (isoDate in spaceMap) {
+            const spotsLeft = spaceMap[isoDate];
+            if (spotsLeft < 0) {
+                cell.classList.remove('full-day');
+                cell.classList.add('day-off');
+                cell.innerHTML = `<p>${dayNum}</p><h3>Off</h3>`;
+            } else if (spotsLeft === 0) {
+                cell.classList.remove('day-off');
+                cell.classList.add('full-day');
+                cell.innerHTML = `<p>${dayNum}</p><h3>Full</h3>`;
+            } else if (spotsLeft >= 1 && spotsLeft <= 5) {
+                cell.classList.remove('day-off');
+                cell.classList.remove('full-day');
+                const label = spotsLeft === 1 ? 'spot left' : 'spots left';
+                cell.innerHTML = `<p>${dayNum}</p><h3>${spotsLeft} <span class="space-label">${label}</span></h3>`;
+            } else {
+                cell.classList.remove('day-off');
+                cell.classList.remove('full-day');
+                cell.innerHTML = `<p>${dayNum}</p>`;
+            }
+        } else {
+            cell.classList.remove('full-day');
+            cell.innerHTML = `<p>${dayNum}</p>`;
+        }
+
+        if (!isPast && walkDateInput) {
+            cell.addEventListener('click', () => {
+                walkDateInput.value = isoDate;
+                updateSpacesDropdown();
+                updateSelectedDayCell();
+            });
         }
 
         grid.appendChild(cell);
     }
+
+    const lastDayIndex = (new Date(viewYear, viewMonth, daysInMonth).getDay() + 6) % 7;
+    const trailingEmptyCells = 6 - lastDayIndex;
+    for (let i = 0; i < trailingEmptyCells; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.className = 'day-cell empty-cell';
+        grid.appendChild(emptyCell);
+    }
+        
 
     updateNavButtons();
 }
@@ -272,17 +343,62 @@ if (dayForm) {
         event.preventDefault();
 
         const booking_date = document.getElementById('walk-date').value;
-        const spaces_left = Number(document.getElementById('spaces-left').value);
+        const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        if (!booking_date || booking_date < todayIso) {
+            return;
+        }
+
+        const action = document.getElementById('action-type')?.value || 'book';
+        const spaces_left = action === 'day-off' ? -1 : Number(document.getElementById('spaces-left').value);
 
         await fetch('/days', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ booking_date, spaces_left }),
+            body: JSON.stringify({ booking_date, spaces_left, action }),
         });
         document.getElementById('spaces-left').value = '0';
 
-        loadCalendar();
+        await loadCalendar();
+        document.getElementById('spaces-left').value = '0';
+        updateSpacesDropdown();
     });
 }
 
 loadCalendar();
+
+
+if (walkDateInput) {
+    walkDateInput.addEventListener('change', () => {
+        updateSpacesDropdown();
+        if (!walkDateInput.value) {
+            updateSelectedDayCell();
+            return;
+        }
+        const [yearStr, monthStr] = walkDateInput.value.split('-');
+        const nextYear = Number(yearStr);
+        const nextMonth = Number(monthStr) - 1;
+        if (!Number.isNaN(nextYear) && !Number.isNaN(nextMonth)) {
+            viewYear = nextYear;
+            viewMonth = nextMonth;
+            loadCalendar().then(updateSelectedDayCell);
+        } else {
+            updateSelectedDayCell();
+        }
+    });
+}
+
+const actionTypeSelect = document.getElementById('action-type');
+if (actionTypeSelect) {
+    actionTypeSelect.addEventListener('change', updateSpacesDropdown);
+};
+
+function updateSelectedDayCell() {
+    document.querySelectorAll('.day-cell.selected').forEach((el) => {
+        el.classList.remove('selected');
+    });
+    if (!walkDateInput || !walkDateInput.value) return;
+    const match = document.querySelector(`.day-cell[data-date="${walkDateInput.value}"]`);
+    if (match) {
+        match.classList.add('selected');
+    }
+}

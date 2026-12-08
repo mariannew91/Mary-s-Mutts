@@ -219,23 +219,25 @@ button, #logged-out-btns a {
     gap: 5px;
 }
 
-form input {
+form input, select {
     padding: 10px;
     border: 1px solid var(--secondary-color);
-    border-radius: 5px;
+    border-radius: 10px;
     color: var(--secondary-color);
     font-family: var(--font-body);
     font-size: 1rem;
     max-width: 300px;
     min-width: 250px;
+    box-shadow: 3px 3px 8px #5c1b3266;
 }
 
 #form-inputs input {
     min-width: unset;
 }
 
-#form-inputs input:last-child {
+#form-inputs input:last-child, select {
     width: 70px !important;
+    min-width: fit-content;
 }
 
 input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
@@ -307,7 +309,9 @@ form input:focus, form textarea:focus {
 #calendar button {
     background-color: var(--secondary-color);
     border: 1px solid var(--secondary-color);
-    padding: 7px 20px;
+    padding: 7px 30px;
+    border-radius: 10px;
+    box-shadow: 3px 3px 8px #5c1b3266;
 }
 
 .calendar-header {
@@ -316,6 +320,16 @@ form input:focus, form textarea:focus {
     justify-content: space-between;
     max-width: 700px;
     padding: 0 10px;
+}
+
+.calendar-header h3 {
+    background-color: white;
+    padding: 10px;
+    border-radius: 10px;
+    width: 100%;
+    margin: 10px 20px;
+    text-align: center;
+    box-shadow: 3px 3px 8px #5c1b3266;
 }
 
 .calendar-header .tooltip {
@@ -327,20 +341,40 @@ form input:focus, form textarea:focus {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     max-width: 700px;
+    width: 100%;
     margin-top: 16px;
     border-top: 1px solid var(--secondary-color);
     border-left: 1px solid var(--secondary-color);
+    box-shadow: var(--main-shadow);
+    border-radius: 10px;
+    overflow: hidden;
 }
 
 .weekday-header {
     color: var(--main-color);
     text-align: center;
     border-right: 1px solid var(--secondary-color);
-    border-bottom: 1px solid var(--secondary-color);
-    background-color: var(--primary-color);
+    border-bottom: 3px solid var(--secondary-color);
+    background-color: var(--secondary-color);
     padding: 10px 0;
     font-size: 1.2rem;
     font-weight: 800;
+}
+
+.weekday-header:nth-child(7) {
+    border-top-right-radius: 10px;
+}
+
+.day-cell.empty-cell {
+    background-color: #f5e6e6;
+}
+
+.day-cell:nth-last-child(7) {
+    border-bottom-left-radius: 10px;
+}
+
+.day-cell:last-child {
+    border-bottom-right-radius: 10px;
 }
 
 .day-cell {
@@ -358,19 +392,33 @@ form input:focus, form textarea:focus {
     justify-content: center;
 }
 
+.day-cell.selected {
+    background-color: var(--select-color);
+    border: 2px solid var(--hover-color);
+    box-shadow: inset 0px 1px 8px 2px #317c3891;
+}
+
+.day-cell.past-day {
+    background-color: #d7c4cc;
+}
+
 .day-cell p {
     margin: 0;
     font-size: clamp(0.8rem, 4vw, 16px);
 }
 
 .full-day {
-    background-color: var(--secondary-color);
+    background-color: var(--primary-color);
     position: relative;
     overflow: hidden;
 }
 
 .full-day p, .full-day h3 {
     color: var(--text-main);
+}
+
+.day-off {
+    background-color: #fdd4e2;
 }
 
 .day-cell p:first-child {
@@ -397,17 +445,6 @@ form input:focus, form textarea:focus {
     margin: 0 auto;
 }
 
-.full-day::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-        linear-gradient(to top right, transparent calc(50% - 2px), #bfa8b0 calc(50% - 2px), #bfa8b0 calc(50% + 2px), transparent calc(50% + 2px)), 
-        linear-gradient(to top left, transparent calc(50% - 2px), #bfa8b0 calc(50% - 2px), #bfa8b0 calc(50% + 2px), transparent calc(50% + 2px));
-    opacity: 0.45;
-}
-
 #prev-month:disabled, #next-month:disabled {
   background-color: #e5e7eb;
   color: #6b7280;
@@ -420,6 +457,46 @@ form input:focus, form textarea:focus {
     background-color: #e5e7eb;
     color: #6b7280;
     border-color: #d1d5db;
+}
+
+#legend {
+    display: flex;
+    flex-direction: row;
+    background-color: white;
+    box-shadow: 3px 3px 8px #5c1b3266;
+    max-width: 500px;
+    width: 100%;
+    margin: 20px auto;
+    text-align: center;
+    justify-content: space-between;
+    padding: 0 50px;
+    border-radius: 10px;
+}
+
+.colour {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+}
+
+.square {
+    width: 25px;
+    height: 25px;
+    border-radius: 5px;
+    border: 0.5px solid var(--secondary-color);
+}
+
+#avail-colour {
+    background-color: #fcf7f7;
+}
+
+#full-colour {
+    background-color: var(--primary-color);
+}
+
+#off-colour {
+    background-color: #fdd4e2;
 }
 
 @media (max-width: 675px) {
@@ -447,11 +524,7 @@ form input:focus, form textarea:focus {
     .day-cell p:first-child {
         top: 0;
         left: 0;
-        font-size: 14px;
-    }
-
-    .calendar-grid {
-        width: 100%;
+        font-size: 13px;
     }
 
     #header-btns {
@@ -463,6 +536,10 @@ form input:focus, form textarea:focus {
 
     #header-btns button {
         font-size: 0.9rem;
+    }
+
+    select {
+        width: 100% !important;
     }
 
 }

@@ -42,6 +42,11 @@
                     <input type="date" id="walk-date" required />
                     <input type="number" id="spaces-left" min="0" value="0" required />
                 </div>
+                <select id="action-type">
+                    <option value="book">Book</option>
+                    <option value="cancel">Cancel</option>
+                    <option value="day-off">Day off</option>
+                </select>
                 <button type="submit">Save Day</button>
             </form>
             <div class="calendar-header">
@@ -55,6 +60,21 @@
             </div>
             <div id="calendar-grid" class="calendar-grid"></div>
         </section>
+        <div id="legend">
+            <div class="colour">
+                <div class="square" id="avail-colour"></div>
+                <p>Availability</p>
+            </div>
+            <div class="colour">
+                <div class="square" id="full-colour"></div>
+                <p>Fully booked</p>
+            </div>
+            <div class="colour">
+                <div class="square" id="off-colour"></div>
+                <p>Day off</p>
+            </div>
+
+        </div>
         <div id="calendar-logged-out">
             <h1>You are logged out.</h1>
             <p>Please log in to view the calendar.</p>

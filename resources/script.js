@@ -9,6 +9,8 @@ const calendar = document.getElementById('calendar');
 const calendarLoggedOut = document.getElementById('calendar-logged-out');
 const alertEl = document.getElementById('alert');
 const walkDateInput = document.getElementById('walk-date');
+const legend = document.getElementById('legend');
+const MAX_SPACES = 4;
 let lastFocusedElement = null;
 let currentUserType = '';
 let isLoggedIn = false;
@@ -108,6 +110,7 @@ function checkLoginStatus() {
         if (logoutBtn) logoutBtn.style.display = 'inline-block';
         if (calendarLoggedOut) calendarLoggedOut.style.display = 'none';
         if (calendar) calendar.style.display = 'flex';
+        legend.style.display = 'flex';
         if (currentUserType === 'admin') {
             dayForm.style.display = 'flex';
         } else {
@@ -120,6 +123,7 @@ function checkLoginStatus() {
         if (logoutBtn) logoutBtn.style.display = 'none';
         if (calendar) calendar.style.display = 'none';
         if (calendarLoggedOut) calendarLoggedOut.style.display = 'flex';
+        legend.style.display = 'none';
     }
 }
 
@@ -172,7 +176,7 @@ function updateSpacesDropdown() {
     const remainingSpaces =
         window.currentSpaceMap && selectedDate in window.currentSpaceMap
             ? window.currentSpaceMap[selectedDate]
-            : 6;
+            : MAX_SPACES;
 
     const action = actionEl ? actionEl.value : 'book';
     if (action === 'day-off') {
@@ -180,8 +184,12 @@ function updateSpacesDropdown() {
         inputEl.disabled = true;
         return;
     }
+
+    if (remainingSpaces < 0 && action === 'cancel') {
+        inputEl.value = String(MAX_SPACES);
+    }
     inputEl.disabled = false;
-    const maxSpaces = action === 'cancel' ? 6 - remainingSpaces : remainingSpaces;
+    const maxSpaces = action === 'cancel' ? MAX_SPACES - remainingSpaces : remainingSpaces;
 
     inputEl.min = '0';
     inputEl.max = String(maxSpaces);
@@ -263,7 +271,7 @@ async function loadCalendar() {
                 cell.classList.remove('day-off');
                 cell.classList.add('full-day');
                 cell.innerHTML = `<p>${dayNum}</p><h3>Full</h3>`;
-            } else if (spotsLeft >= 1 && spotsLeft <= 5) {
+            } else if (spotsLeft >= 1 && spotsLeft <= MAX_SPACES - 1) {
                 cell.classList.remove('day-off');
                 cell.classList.remove('full-day');
                 const label = spotsLeft === 1 ? 'spot left' : 'spots left';
@@ -296,7 +304,6 @@ async function loadCalendar() {
         emptyCell.className = 'day-cell empty-cell';
         grid.appendChild(emptyCell);
     }
-        
 
     updateNavButtons();
 }
@@ -366,7 +373,6 @@ if (dayForm) {
 
 loadCalendar();
 
-
 if (walkDateInput) {
     walkDateInput.addEventListener('change', () => {
         updateSpacesDropdown();
@@ -390,7 +396,7 @@ if (walkDateInput) {
 const actionTypeSelect = document.getElementById('action-type');
 if (actionTypeSelect) {
     actionTypeSelect.addEventListener('change', updateSpacesDropdown);
-};
+}
 
 function updateSelectedDayCell() {
     document.querySelectorAll('.day-cell.selected').forEach((el) => {
@@ -398,7 +404,17 @@ function updateSelectedDayCell() {
     });
     if (!walkDateInput || !walkDateInput.value) return;
     const match = document.querySelector(`.day-cell[data-date="${walkDateInput.value}"]`);
-    if (match) {
+    if (match && !match.classList.contains('past-day')) {
         match.classList.add('selected');
     }
 }
+
+document.addEventListener('click', (e) => {
+    const clickedCell = e.target.closest('.day-cell');
+    const clickedForm = e.target.closest('#day-form');
+    if (!clickedCell && !clickedForm) {
+        document.querySelectorAll('.day-cell.selected').forEach((el) => {
+            el.classList.remove('selected');
+        });
+    }
+});

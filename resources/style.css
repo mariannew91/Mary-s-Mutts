@@ -15,11 +15,12 @@
     --text-main: #F7E6EC;
     --text-second: #782C47;
     --main-shadow: 0 4px 8px #5c1b32;
+    color-scheme: light dark;
 }
 
 body {
     background-color: var(--main-color);
-    margin-bottom: 200px;
+    margin: 0 0 200px;
 }
 
 h1, p, h3 {
@@ -100,7 +101,7 @@ header h2 {
     width: 100%;
     text-align: center;
     color: var(--main-color);
-    font-size: clamp(24px, 5vw, 38px);
+    font-size: clamp(20px, 5vw, 38px);
 }
 
 #header-btns {
@@ -327,6 +328,7 @@ form input:focus, form textarea:focus {
     padding: 10px;
     border-radius: 10px;
     width: 100%;
+    min-width: 180px;
     margin: 10px 20px;
     text-align: center;
     box-shadow: 3px 3px 8px #5c1b3266;
@@ -407,7 +409,7 @@ form input:focus, form textarea:focus {
     font-size: clamp(0.8rem, 4vw, 16px);
 }
 
-.full-day {
+.day-cell.full-day {
     background-color: var(--primary-color);
     position: relative;
     overflow: hidden;
@@ -499,15 +501,25 @@ form input:focus, form textarea:focus {
     background-color: #fdd4e2;
 }
 
-@media (max-width: 675px) {
+@media (max-width: 550px) {
 
-    body {
-        margin: 0 0 200px;
+    header {
+        padding: 0 0 0 20px;
     }
 
-}
+    header h2 {
+        width: unset;
+    }
 
-@media (max-width: 550px) {
+    #header-btns {
+        position: unset;
+    }
+
+    #header-btns button {
+
+        font-size: 1rem;
+        padding: 0 15px;
+    }
 
     #day-form {
         flex-direction: column;
@@ -527,19 +539,88 @@ form input:focus, form textarea:focus {
         font-size: 13px;
     }
 
-    #header-btns {
-        position: absolute;
-        right: 0;
-        top: 0;
-        padding: 0 10px;
-    }
-
-    #header-btns button {
-        font-size: 0.9rem;
-    }
-
     select {
         width: 100% !important;
+    }
+
+    #legend {
+        justify-content: center;
+        padding: 0 20px;
+        gap: 20px;
+    }
+
+}
+
+@media (max-width: 430px) {
+
+    #calendar button {
+        padding: 7px 10px;
+    }
+
+    .calendar-header h3 {
+        margin: 10px;
+    }
+
+}
+
+@media (prefers-color-scheme: dark) {
+    body {
+        background-color: #33272c;
+        color: #f3f4f6;
+    }
+
+    .calendar-grid {
+        box-shadow: 2px 5px 8px 4px #f7e6ec2e;
+    }
+
+    #calendar button {
+        box-shadow: 0px 3px 8px 2px #f7e6ec2e;
+    }
+
+    .day-cell {
+        background-color: #222035;
+    }
+
+    .day-cell.empty-cell {
+        background-color: #271f1f;
+    }
+
+    .day-off {
+        background-color: #702c44;
+    }
+
+    .day-cell.past-day {
+        background-color: #978089;
+    }
+
+    .day-cell p, .day-cell h3 {
+        color: var(--main-color);
+    }
+
+    form input, select {
+        color: var(--text-main);
+        border: 1px solid var(--text-main);
+        box-shadow: 0px 3px 8px 2px #f7e6ec2e;
+    }
+
+    #legend, .calendar-header h3 {
+        box-shadow: 2px 5px 8px 4px #f7e6ec2e;
+    }
+
+    #avail-colour {
+        background-color: #222035;
+    }
+
+    #full-colour {
+        background-color: var(--primary-color);
+    }
+
+    #off-colour {
+        background-color: #702c44;
+    }
+
+    .day-cell.selected {
+        background-color: #9ccca1;
     }
 
 }

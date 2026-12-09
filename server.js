@@ -37,7 +37,8 @@ app.post('/days', async (req, res) => {
   const { booking_date, spaces_left, action = 'book' } = req.body;
   const amount = Number(spaces_left);
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   if (!booking_date || booking_date < todayIso) {
     return res.status(400).json({ error: 'Cannot modify past dates' });
   }
@@ -51,17 +52,32 @@ app.post('/days', async (req, res) => {
       [booking_date]
     );
   } else if (action === 'cancel') {
-    await pool.query(
-      `INSERT INTO day_spaces (booking_date, spaces_left)
-       VALUES ($1, LEAST(6, $2))
-       ON CONFLICT (booking_date)
-       DO UPDATE SET spaces_left = LEAST(6, day_spaces.spaces_left + $2)`,
-      [booking_date, amount]
+    const existing = await pool.query(
+      'SELECT spaces_left FROM day_spaces WHERE booking_date = $1',
+      [booking_date]
     );
+    const currentSpaces = existing.rows[0]?.spaces_left ?? 4;
+
+    if (currentSpaces < 0) {
+      await pool.query(
+        `UPDATE day_spaces
+         SET spaces_left = 4
+         WHERE booking_date = $1`,
+        [booking_date]
+      );
+    } else if (amount > 0) {
+      await pool.query(
+        `INSERT INTO day_spaces (booking_date, spaces_left)
+         VALUES ($1, LEAST(4, $2))
+         ON CONFLICT (booking_date)
+         DO UPDATE SET spaces_left = LEAST(4, day_spaces.spaces_left + $2)`,
+        [booking_date, amount]
+      );
+    }
   } else {
     await pool.query(
       `INSERT INTO day_spaces (booking_date, spaces_left)
-       VALUES ($1, GREATEST(0, 6 - $2))
+       VALUES ($1, GREATEST(0, 4 - $2))
        ON CONFLICT (booking_date)
        DO UPDATE SET spaces_left = GREATEST(0, day_spaces.spaces_left - $2)`,
       [booking_date, amount]

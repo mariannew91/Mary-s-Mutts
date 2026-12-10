@@ -180,6 +180,7 @@ function updateSpacesDropdown() {
 
     const action = actionEl ? actionEl.value : 'book';
     if (action === 'day-off') {
+        inputEl.innerHTML = '<option value="0">0</option>';
         inputEl.value = '0';
         inputEl.disabled = true;
         return;
@@ -190,6 +191,15 @@ function updateSpacesDropdown() {
     }
     inputEl.disabled = false;
     const maxSpaces = action === 'cancel' ? MAX_SPACES - remainingSpaces : remainingSpaces;
+
+    const optionLimit = Math.max(0, maxSpaces);
+    inputEl.innerHTML = '';
+    for (let i = 0; i <= optionLimit; i++) {
+        const option = document.createElement('option');
+        option.value = String(i);
+        option.textContent = String(i);
+        inputEl.appendChild(option);
+    }
 
     inputEl.min = '0';
     inputEl.max = String(maxSpaces);
